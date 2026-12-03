@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PAWS-BITE Pet Shop & Grooming Services</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero-header">
+    <div class="hero-overlay">
+      <h1>🐾 PAWS-BITE Pet Shop & Grooming Services</h1>
+      <p>Online Store & Appointment Booking — Powered by a COBOL Backend</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Left Column: Product Catalog -->
+    <section class="catalog">
+      <h2>Products & Services</h2>
+      <div id="product-grid" class="product-grid"></div>
+    </section>
+
+    <!-- Right Column: Cart & Checkout -->
+    <aside class="cart-panel">
+      <h2>🛒 Order Summary</h2>
+      <div id="cart-items" class="cart-items">
+        <p class="empty-msg">Your cart is empty.</p>
+      </div>
+
+      <div class="cart-footer">
+        <div class="total-row">
+          <span>Estimated Total:</span>
+          <strong id="ui-total">PHP 0.00</strong>
+        </div>
+
+        <label for="payment-input">Enter Payment (PHP):</label>
+        <input type="number" id="payment-input" min="0" step="0.01" placeholder="e.g. 1500.00" />
+
+        <button id="checkout-btn" onclick="submitOrder()">Checkout via COBOL</button>
+        <p id="error-box" class="error-msg"></p>
+      </div>
+
+      <!-- Receipt Returned by COBOL -->
+      <div id="receipt-box" class="receipt hidden"></div>
+    </aside>
+  </main>
+
+  <script>
+    const FALLBACK_IMG = "https://images.pexels.com/photos/46024/pexels-photo-46024.jpeg?auto=compress&cs=tinysrgb&w=600";
+
+    const catalog = [
+      {
+        id: 1,
+        name: "Full Pet Grooming",
+        category: "Products & Care",
+        price: 600.00,
+        stock: 10,
+        image: "https://images.pexels.com/photos/6816860/pexels-photo-6816860.jpeg?auto=compress&cs=tinysrgb&w=500"
+      },
+      {
+        id: 2,
+        name: "Premium Dog Food",
+        category: "Products & Care",
+        price: 350.00,
+        stock: 25,
+        image: "https://images.unsplash.com/photo-1589924691995-400dc9ecc119?auto=format&fit=crop&w=500&q=80"
+      },
+      {
+        id: 3,
+        name: "Premium Cat Food",
+        category: "Products & Care",
+        price: 500.00,
+        stock: 20,
+        image: "https://images.pexels.com/photos/7516216/pexels-photo-7516216.jpeg?auto=compress&cs=tinysrgb&w=500"
+      },
+      {
+        id: 4,
+        name: "Shampoo & Bath",
+        category: "Products & Care",
+        price: 300.00,
+        stock: 15,
+        image: "https://images.pexels.com/photos/6816853/pexels-photo-6816853.jpeg?auto=compress&cs=tinysrgb&w=500"
+      },
+      {
+        id: 5,
+        name: "Pet Chew Toy",
+        category: "Products & Care",
+        price: 150.00,
+        stock: 30,
+        image: "https://images.pexels.com/photos/5731874/pexels-photo-5731874.jpeg?auto=compress&cs=tinysrgb&w=500"
+      },
+      {
+        id: 6,
+        name: "Multi-Vitamins",
+        category: "Products & Care",
+        price: 850.00,
+        stock: 18,
+        image: "https://images.pexels.com/photos/7516363/pexels-photo-7516363.jpeg?auto=compress&cs=tinysrgb&w=500"
+      },
+      {
+        id: 7,
+        name: "Daycare (1 Day)",
+        category: "Pet Boarding",
+        price: 700.00,
+        stock: 8,
+        image: "https://images.pexels.com/photos/1108099/pexels-photo-1108099.jpeg?auto=compress&cs=tinysrgb&w=500"
+      },
+      {
+        id: 8,
+        name: "Overnight Boarding",
+        category: "Pet Boarding",
+        price: 1200.00,
+        stock: 6,
+        image: "https://images.pexels.com/photos/127028/pexels-photo-127028.jpeg?auto=compress&cs=tinysrgb&w=500"
+      },
+      {
+        id: 9,
+        name: "General Checkup",
+        category: "Veterinary Services",
+        price: 500.00,
+        stock: 12,
+        image: "https://images.pexels.com/photos/6235233/pexels-photo-6235233.jpeg?auto=compress&cs=tinysrgb&w=500"
+      },
+      {
+        id: 10,
+        name: "Anti-Rabies Vaccine",
+        category: "Veterinary Services",
+        price: 800.00,
+        stock: 15,
+        image: "https://images.pexels.com/photos/6235118/pexels-photo-6235118.jpeg?auto=compress&cs=tinysrgb&w=500"
+      },
+      {
+        id: 11,
+        name: "Deworming",
+        category: "Veterinary Services",
+        price: 450.00,
+        stock: 20,
+        image: "https://images.pexels.com/photos/7469214/pexels-photo-7469214.jpeg?auto=compress&cs=tinysrgb&w=500"
+      }
+    ];
+
+    let cart = [];
+
+    function renderCatalog() {
+      const grid = document.getElementById("product-grid");
+      grid.innerHTML = catalog.map(item => `
+        <div class="card">
+          <img
+            src="${item.image}"
+            alt="${item.name}"
+            class="card-img"
+            onerror="this.onerror=null;this.src='${FALLBACK_IMG}';"
+          />
+          <span class="badge">${item.category}</span>
+          <h3>${item.name}</h3>
+          <p class="price">PHP ${item.price.toFixed(2)}</p>
+          <p class="stock">Available: ${item.stock}</p>
+          <div class="card-actions">
+            <input type="number" id="qty-${item.id}" value="1" min="1" max="${item.stock}" />
+            <button onclick="addToCart(${item.id})">Add to Cart</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addToCart(id) {
+      const product = catalog.find(p => p.id === id);
+      const qtyInput = document.getElementById(`qty-${id}`);
+      const qty = parseInt(qtyInput.value, 10);
+
+      if (isNaN(qty) || qty < 1 || qty > product.stock) {
+        alert(`Please enter a valid quantity between 1 and ${product.stock}.`);
+        return;
+      }
+
+      const existing = cart.find(c => c.id === id);
+      if (existing) {
+        if (existing.qty + qty > product.stock) {
+          alert(`Only ${product.stock} available in stock.`);
+          return;
+        }
+        existing.qty += qty;
+      } else {
+        cart.push({ id: product.id, name: product.name, price: product.price, qty });
+      }
+      renderCart();
+    }
+
+    function removeFromCart(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    function renderCart() {
+      const container = document.getElementById("cart-items");
+      const totalEl = document.getElementById("ui-total");
+
+      if (cart.length === 0) {
+        container.innerHTML = `<p class="empty-msg">Your cart is empty.</p>`;
+        totalEl.textContent = "PHP 0.00";
+        return;
+      }
+
+      let estTotal = 0;
+      container.innerHTML = cart.map((item, idx) => {
+        const sub = item.price * item.qty;
+        estTotal += sub;
+        return `
+          <div class="cart-row">
+            <div>
+              <strong>${item.name}</strong><br />
+              <small>Qty: ${item.qty} × PHP ${item.price.toFixed(2)}</small>
+            </div>
+            <div class="cart-row-right">
+              <span>PHP ${sub.toFixed(2)}</span>
+              <button class="remove-btn" onclick="removeFromCart(${idx})">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      totalEl.textContent = `PHP ${estTotal.toFixed(2)}`;
+    }
+
+    async function submitOrder() {
+      const errorBox = document.getElementById("error-box");
+      const receiptBox = document.getElementById("receipt-box");
+      const payment = parseFloat(document.getElementById("payment-input").value || "0");
+
+      errorBox.textContent = "";
+      receiptBox.classList.add("hidden");
+
+      const response = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cart, payment })
+      });
+
+      const result = await response.json();
+
+      if (!result.success) {
+        errorBox.textContent = result.error;
+        return;
+      }
+
+      cart.forEach(c => {
+        const prod = catalog.find(p => p.id === c.id);
+        if (prod) prod.stock -= c.qty;
+      });
+      cart = [];
+      renderCatalog();
+      renderCart();
+      document.getElementById("payment-input").value = "";
+
+      receiptBox.innerHTML = `
+        <h3>✅ Official COBOL Receipt</h3>
+        <ul>
+          ${result.items.map(i => `
+            <li>${i.name} (x${i.qty}) — PHP ${i.subtotal.toFixed(2)}</li>
+          `).join("")}
+        </ul>
+        <hr />
+        <p><strong>Total Bill:</strong> PHP ${result.summary.grand_total.toFixed(2)}</p>
+        <p><strong>Payment:</strong> PHP ${result.summary.payment.toFixed(2)}</p>
+        <p><strong>Change Due:</strong> PHP ${result.summary.change.toFixed(2)}</p>
+      `;
+      receiptBox.classList.remove("hidden");
+    }
+
+    renderCatalog();
+  </script>
+</body>
+</html>
