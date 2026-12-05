@@ -1,0 +1,4 @@
+{
+  "name": "Pet Shop",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y gnucobol && sudo ldconfig && cobc -x -o backend/petshop backend/petshop.cob"
+}
