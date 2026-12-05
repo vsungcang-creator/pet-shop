@@ -25,6 +25,16 @@ WORKING-STORAGE SECTION.
 01 REMOVE-NUM         PIC 99 VALUE 0.
 
 01 ITEM-NAME          PIC X(30).
+01 ARGUMENT-COUNT     PIC 99 VALUE 0.
+01 ARG-VALUE          PIC X(20).
+01 API-COUNT          PIC 99 VALUE 0.
+01 API-PAYMENT-INPUT  PIC X(20).
+01 API-VALID          PIC X VALUE "Y".
+01 API-PRICE-OUTPUT   PIC 9(5).99.
+01 API-ITEM-OUTPUT    PIC 9(6).99.
+01 API-TOTAL-OUTPUT   PIC 9(7).99.
+01 API-PAYMENT-OUTPUT PIC 9(7).99.
+01 API-CHANGE-OUTPUT  PIC 9(7).99.
 
 01 SHOPPING-CART.
    05 CART-ITEM OCCURS 20 TIMES.
@@ -36,6 +46,15 @@ WORKING-STORAGE SECTION.
 PROCEDURE DIVISION.
 
 MAIN-PROGRAM.
+
+    ACCEPT ARGUMENT-COUNT FROM ARGUMENT-NUMBER
+    IF ARGUMENT-COUNT > 0
+        ACCEPT ARG-VALUE FROM ARGUMENT-VALUE
+        IF ARG-VALUE = "--api"
+            PERFORM API-CHECKOUT
+            STOP RUN
+        END-IF
+    END-IF
 
     PERFORM UNTIL CHOICE = 7
 
@@ -115,69 +134,7 @@ ADD-ITEM.
         WITH NO ADVANCING
     ACCEPT ITEM-CHOICE
 
-    MOVE 0 TO ITEM-PRICE
-    MOVE SPACES TO ITEM-NAME
-
-    EVALUATE ITEM-CHOICE
-
-        WHEN 1
-            MOVE 600.00 TO ITEM-PRICE
-            MOVE "FULL PET GROOMING"
-                TO ITEM-NAME
-
-        WHEN 2
-            MOVE 350.00 TO ITEM-PRICE
-            MOVE "PREMIUM DOG FOOD"
-                TO ITEM-NAME
-
-        WHEN 3
-            MOVE 500.00 TO ITEM-PRICE
-            MOVE "PREMIUM CAT FOOD"
-                TO ITEM-NAME
-
-        WHEN 4
-            MOVE 300.00 TO ITEM-PRICE
-            MOVE "SHAMPOO & BATH"
-                TO ITEM-NAME
-
-        WHEN 5
-            MOVE 150.00 TO ITEM-PRICE
-            MOVE "PET CHEW TOY"
-                TO ITEM-NAME
-
-        WHEN 6
-            MOVE 850.00 TO ITEM-PRICE
-            MOVE "MULTI-VITAMINS"
-                TO ITEM-NAME
-
-        WHEN 7
-            MOVE 700.00 TO ITEM-PRICE
-            MOVE "DAYCARE SERVICE"
-                TO ITEM-NAME
-
-        WHEN 8
-            MOVE 1200.00 TO ITEM-PRICE
-            MOVE "OVERNIGHT BOARDING"
-                TO ITEM-NAME
-
-        WHEN 9
-            MOVE 500.00 TO ITEM-PRICE
-            MOVE "GENERAL CHECKUP"
-                TO ITEM-NAME
-
-        WHEN 10
-            MOVE 800.00 TO ITEM-PRICE
-            MOVE "ANTI-RABIES VACCINE"
-                TO ITEM-NAME
-
-        WHEN 11
-            MOVE 450.00 TO ITEM-PRICE
-            MOVE "DEWORMING"
-                TO ITEM-NAME
-
-        WHEN OTHER
-            DISPLAY "INVALID ITEM."
-    END-EVALUATE
+    PERFORM SET-ITEM-DETAILS
 
     IF ITEM-PRICE > 0
 
@@ -210,6 +167,114 @@ ADD-ITEM.
         DISPLAY "ITEM TOTAL: PHP "
             DISPLAY-AMOUNT
 
+    ELSE
+        DISPLAY "INVALID ITEM."
+
+    END-IF.
+
+SET-ITEM-DETAILS.
+
+    MOVE 0 TO ITEM-PRICE
+    MOVE SPACES TO ITEM-NAME
+
+    EVALUATE ITEM-CHOICE
+        WHEN 1
+            MOVE 600.00 TO ITEM-PRICE
+            MOVE "FULL PET GROOMING" TO ITEM-NAME
+        WHEN 2
+            MOVE 350.00 TO ITEM-PRICE
+            MOVE "PREMIUM DOG FOOD" TO ITEM-NAME
+        WHEN 3
+            MOVE 500.00 TO ITEM-PRICE
+            MOVE "PREMIUM CAT FOOD" TO ITEM-NAME
+        WHEN 4
+            MOVE 300.00 TO ITEM-PRICE
+            MOVE "SHAMPOO & BATH" TO ITEM-NAME
+        WHEN 5
+            MOVE 150.00 TO ITEM-PRICE
+            MOVE "PET CHEW TOY" TO ITEM-NAME
+        WHEN 6
+            MOVE 850.00 TO ITEM-PRICE
+            MOVE "MULTI-VITAMINS" TO ITEM-NAME
+        WHEN 7
+            MOVE 700.00 TO ITEM-PRICE
+            MOVE "DAYCARE SERVICE" TO ITEM-NAME
+        WHEN 8
+            MOVE 1200.00 TO ITEM-PRICE
+            MOVE "OVERNIGHT BOARDING" TO ITEM-NAME
+        WHEN 9
+            MOVE 500.00 TO ITEM-PRICE
+            MOVE "GENERAL CHECKUP" TO ITEM-NAME
+        WHEN 10
+            MOVE 800.00 TO ITEM-PRICE
+            MOVE "ANTI-RABIES VACCINE" TO ITEM-NAME
+        WHEN 11
+            MOVE 450.00 TO ITEM-PRICE
+            MOVE "DEWORMING" TO ITEM-NAME
+    END-EVALUATE.
+
+API-CHECKOUT.
+
+    MOVE 0 TO GRAND-TOTAL CART-COUNT
+    MOVE "Y" TO API-VALID
+    ACCEPT API-COUNT
+
+    IF API-COUNT < 1 OR API-COUNT > 20
+        DISPLAY "ERROR|Cart must contain between 1 and 20 items."
+    ELSE
+        MOVE API-COUNT TO CART-COUNT
+
+        PERFORM VARYING IDX FROM 1 BY 1 UNTIL IDX > CART-COUNT
+            ACCEPT ITEM-CHOICE
+            ACCEPT ITEM-QTY
+            PERFORM SET-ITEM-DETAILS
+
+            IF ITEM-PRICE = 0 OR ITEM-QTY = 0
+                MOVE "N" TO API-VALID
+            ELSE
+                COMPUTE ITEM-TOTAL = ITEM-PRICE * ITEM-QTY
+                ADD ITEM-TOTAL TO GRAND-TOTAL
+                MOVE ITEM-NAME TO CART-NAME(IDX)
+                MOVE ITEM-QTY TO CART-QTY(IDX)
+                MOVE ITEM-PRICE TO CART-PRICE(IDX)
+                MOVE ITEM-TOTAL TO CART-TOTAL(IDX)
+            END-IF
+        END-PERFORM
+
+        ACCEPT API-PAYMENT-INPUT
+
+        IF API-VALID = "N"
+            DISPLAY "ERROR|Invalid item or quantity."
+        ELSE
+            COMPUTE PAYMENT = FUNCTION NUMVAL(API-PAYMENT-INPUT)
+            IF PAYMENT < GRAND-TOTAL
+                DISPLAY "ERROR|Insufficient payment."
+            ELSE
+                COMPUTE CHANGE-DUE = PAYMENT - GRAND-TOTAL
+                PERFORM VARYING IDX FROM 1 BY 1 UNTIL IDX > CART-COUNT
+                    MOVE CART-PRICE(IDX) TO API-PRICE-OUTPUT
+                    MOVE CART-TOTAL(IDX) TO API-ITEM-OUTPUT
+                    DISPLAY "ITEM|"
+                        FUNCTION TRIM(CART-NAME(IDX))
+                        "|"
+                        CART-QTY(IDX)
+                        "|"
+                        API-PRICE-OUTPUT
+                        "|"
+                        API-ITEM-OUTPUT
+                END-PERFORM
+
+                MOVE GRAND-TOTAL TO API-TOTAL-OUTPUT
+                MOVE PAYMENT TO API-PAYMENT-OUTPUT
+                MOVE CHANGE-DUE TO API-CHANGE-OUTPUT
+                DISPLAY "SUMMARY|"
+                    API-TOTAL-OUTPUT
+                    "|"
+                    API-PAYMENT-OUTPUT
+                    "|"
+                    API-CHANGE-OUTPUT
+            END-IF
+        END-IF
     END-IF.
 
 VIEW-CART.
